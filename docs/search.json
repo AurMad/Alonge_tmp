@@ -1,0 +1,86 @@
+[
+  {
+    "objectID": "presentation_Alonge.html#contexte",
+    "href": "presentation_Alonge.html#contexte",
+    "title": "Fréquence et motifs de réforme dans 308 élevages laitiers français",
+    "section": "Contexte",
+    "text": "Contexte\n\nObjectifs de l’étude : recueillir auprès d’un échantillon d’éleveurs laitiers français les motivations pour le choix des vaches réformées\nLors des des visites des conseillers, édition de la liste des vaches sorties\nEleveurs interrogés sur les raisons pour lesquelles chaque vache a été réformée\nRécupérations des données SNIG sur production/ reproduction"
+  },
+  {
+    "objectID": "presentation_Alonge.html#répartition-géographique-des-élevages-inclus",
+    "href": "presentation_Alonge.html#répartition-géographique-des-élevages-inclus",
+    "title": "Fréquence et motifs de réforme dans 308 élevages laitiers français",
+    "section": "Répartition géographique des élevages inclus",
+    "text": "Répartition géographique des élevages inclus"
+  },
+  {
+    "objectID": "presentation_Alonge.html#types-délevages",
+    "href": "presentation_Alonge.html#types-délevages",
+    "title": "Fréquence et motifs de réforme dans 308 élevages laitiers français",
+    "section": "Types d’élevages",
+    "text": "Types d’élevages"
+  },
+  {
+    "objectID": "presentation_Alonge.html#fréquence-des-réformes-données",
+    "href": "presentation_Alonge.html#fréquence-des-réformes-données",
+    "title": "Fréquence et motifs de réforme dans 308 élevages laitiers français",
+    "section": "Fréquence des réformes : données",
+    "text": "Fréquence des réformes : données\n\nUtilisation des données de production / reproduction collectées dans les élevages enquêtés\nAnnées 2018 à 2022\nElevages-années avec 10 à 12 contrôles laitiers / an conservés pour l’analyse"
+  },
+  {
+    "objectID": "presentation_Alonge.html#fréquence-des-réformes-données-1",
+    "href": "presentation_Alonge.html#fréquence-des-réformes-données-1",
+    "title": "Fréquence et motifs de réforme dans 308 élevages laitiers français",
+    "section": "Fréquence des réformes : données",
+    "text": "Fréquence des réformes : données\n\nEvenèment d’intérêt : probabilité pour une vache contrôlée dans une année d’avoir son dernier contrôle lors de cette année\n3 issues :\n\nPas de réforme (vache recontrolée au moins une fois l’année suivante)\nRéforme (vente pour boucherie, autre élevage \\(\\dots\\))\nMort\n\nMéthode : régression logistique multinomiale"
+  },
+  {
+    "objectID": "presentation_Alonge.html#probabilités-de-non-réforme-prédites-par-le-modèle",
+    "href": "presentation_Alonge.html#probabilités-de-non-réforme-prédites-par-le-modèle",
+    "title": "Fréquence et motifs de réforme dans 308 élevages laitiers français",
+    "section": "Probabilités de non réforme prédites par le modèle",
+    "text": "Probabilités de non réforme prédites par le modèle"
+  },
+  {
+    "objectID": "presentation_Alonge.html#probabilités-de-réforme-prédites-par-le-modèle",
+    "href": "presentation_Alonge.html#probabilités-de-réforme-prédites-par-le-modèle",
+    "title": "Fréquence et motifs de réforme dans 308 élevages laitiers français",
+    "section": "Probabilités de réforme prédites par le modèle",
+    "text": "Probabilités de réforme prédites par le modèle"
+  },
+  {
+    "objectID": "presentation_Alonge.html#probabilités-de-mort-prédites-par-le-modèle",
+    "href": "presentation_Alonge.html#probabilités-de-mort-prédites-par-le-modèle",
+    "title": "Fréquence et motifs de réforme dans 308 élevages laitiers français",
+    "section": "Probabilités de mort prédites par le modèle",
+    "text": "Probabilités de mort prédites par le modèle"
+  },
+  {
+    "objectID": "presentation_Alonge.html#motifs-de-réforme-1",
+    "href": "presentation_Alonge.html#motifs-de-réforme-1",
+    "title": "Fréquence et motifs de réforme dans 308 élevages laitiers français",
+    "section": "Motifs de réforme (1)",
+    "text": "Motifs de réforme (1)"
+  },
+  {
+    "objectID": "presentation_Alonge.html#motifs-de-réforme-2",
+    "href": "presentation_Alonge.html#motifs-de-réforme-2",
+    "title": "Fréquence et motifs de réforme dans 308 élevages laitiers français",
+    "section": "Motifs de réforme (2)",
+    "text": "Motifs de réforme (2)"
+  },
+  {
+    "objectID": "presentation_Alonge.html#motifs-de-mort-1",
+    "href": "presentation_Alonge.html#motifs-de-mort-1",
+    "title": "Fréquence et motifs de réforme dans 308 élevages laitiers français",
+    "section": "Motifs de mort (1)",
+    "text": "Motifs de mort (1)"
+  },
+  {
+    "objectID": "presentation_Alonge.html#motifs-de-mort-2",
+    "href": "presentation_Alonge.html#motifs-de-mort-2",
+    "title": "Fréquence et motifs de réforme dans 308 élevages laitiers français",
+    "section": "Motifs de mort (2)",
+    "text": "Motifs de mort (2)"
+  }
+]

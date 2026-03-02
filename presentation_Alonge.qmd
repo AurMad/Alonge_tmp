@@ -1,0 +1,375 @@
+---
+title: "Fréquence et motifs de réforme dans 308 élevages laitiers français"
+format: 
+  revealjs:
+        theme: [simple, style.scss]
+        slide-number: true
+execute: 
+  cache: true
+  echo: false
+  message: false
+  warning: false
+---
+
+```{r import et traitement des données}
+#| echo: false
+#| message: false
+#| warning: false
+
+# packages 
+library(tidyverse)
+library(ggplot2)
+library(gridExtra)
+library(arrow)
+library(nnet)
+library(lme4)
+library(stringr)
+
+## données enquêtes niveau élevage
+path_to_file <- "data/farms.parquet"
+frms <- read_parquet(path_to_file)
+
+## données enquêtes niveau vache
+path_to_file <- "data/cows_final.parquet"
+cws <- read_parquet(path_to_file)
+
+cws <- left_join(cws, frms)
+
+## données réformes / performance
+path_to_file <- "data/cull_final.parquet"
+cull <- read_parquet(path_to_file)
+```
+
+
+## Contexte
+
+- Objectifs de l'étude : recueillir auprès d'un échantillon d'éleveurs laitiers français les motivations pour le choix des vaches réformées
+- Lors des des visites des conseillers, édition de la liste des vaches sorties
+- Eleveurs interrogés sur les raisons pour lesquelles chaque vache a été réformée
+- Récupérations des données SNIG sur production/ reproduction
+
+## Répartition géographique des élevages inclus
+
+```{r graphique nombre elevages par departement et organismes de controle laitier}
+frms <- frms %>% 
+  mutate(
+    dep = as.character(substr(frms$herd_id, 3, 4)),
+    org1 = case_when(
+      mr_org == "Littoral Normand" ~ "Lit. Norm.",
+      mr_org == "CEL Loire" ~ "CEL Loire",
+      mr_org == "CEL Auvergne" ~ "CEL Auv.",
+      mr_org == "Ascel" ~ "Ascel",
+      mr_org == "Adice" ~ "Adice",
+      mr_org == "CEL Haute Loire" ~ "CEL Hte-Loire",
+      mr_org == "CELDoubs" ~ "CEL Doubs",
+      .default = NA
+    ),
+    org_dep = paste(org1, dep, sep = " - ")
+  )
+
+frms %>% 
+  ggplot(aes(x = org_dep)) +
+  geom_bar() +
+  ylab("Effectifs") +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    axis.title.x = element_blank()
+  )
+```
+
+## Types d'élevages
+
+```{r graphique des differents systemes de production et de traite}
+frms %>% 
+  ggplot(aes(fill = milk_syst, x = prod_syst)) +
+  geom_bar() +
+  scale_x_discrete(
+    name = "Système de production",
+    labels = c("conv" = "Conventionnel", 
+               "org" = "Bio", 
+               "pdo" = "AOP")) +
+  scale_fill_discrete(
+    name = "Système de traite",
+    labels = c("AMS" = "Robot",
+               "parlour" = "Salle de Traite",
+               "other" = "Autre")
+  ) +
+  ylab("Nombre d'élevages")
+```
+
+## Fréquence des réformes : données
+
+- Utilisation des données de production / reproduction collectées dans les élevages enquêtés
+- Années 2018 à 2022
+- Elevages-années avec 10 à 12 contrôles laitiers / an conservés pour l'analyse
+
+## Fréquence des réformes : données
+
+- Evenèment d'intérêt : probabilité pour une vache contrôlée dans une année d'avoir son dernier contrôle lors de cette année
+- 3 issues :
+  - Pas de réforme (vache recontrolée au moins une fois l'année suivante)
+  - Réforme (vente pour boucherie, autre élevage $\dots$)
+  - Mort
+- Méthode : régression logistique multinomiale
+
+
+## Probabilités de non réforme prédites par le modèle
+
+```{r modèle fréquence de réformes niveau élevage}
+#| output: false
+md3 <- multinom(y ~ factor(prod_syst)*factor(milk_syst), 
+               data = cull)
+
+pred3 <- expand_grid(
+  prod_syst = c("conv", "pdo", "org"), 
+  milk_syst = c("parlour", "other", "AMS"))
+
+pred3 <- marginaleffects::predictions(
+                    model = md3, 
+                    newdata = pred3,
+                    type = "probs") %>% 
+  mutate(
+    prod_syst = fct_recode(prod_syst,
+                           "Conventionnel" = "conv",
+                           "AB" = "org",
+                           "AOP" = "pdo"),
+    milk_syst = fct_recode(milk_syst,
+                           "Salle de traite" = "parlour", 
+                           "Robot" = "AMS", 
+                           "Autre" = "other")
+  )
+```
+
+```{r probabilités de non réforme predites par système}
+pred3 %>% 
+  filter(group == 1) %>% 
+  mutate(milk_syst = factor(milk_syst,
+                            levels = c("Salle de traite", "Robot", "Autre"))) %>%  
+ggplot(aes(y = estimate, x = milk_syst)) +
+  geom_point() +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high),
+                width = 0.2) +
+  facet_wrap(~ prod_syst) +
+  xlab("Système de traite") +
+  ylab("Probabilité de ne pas être réformée prédite par la modèle")
+```
+
+
+## Probabilités de réforme prédites par le modèle
+
+
+```{r probabilités de réforme predites par système}
+pred3 %>% 
+  filter(group == 2) %>% 
+  mutate(milk_syst = factor(milk_syst,
+                            levels = c("Salle de traite", "Robot", "Autre"))) %>%  
+ggplot(aes(y = estimate, x = milk_syst)) +
+  geom_point() +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high),
+                width = 0.2) +
+  facet_wrap(~ prod_syst) +
+  xlab("Système de traite") +
+  ylab("Probabilité de réforme prédite par le le modèle")
+
+```
+
+## Probabilités de mort prédites par le modèle
+
+
+```{r probabilités de mort predites par système}
+pred3 %>% 
+  filter(group == 3) %>% 
+  mutate(milk_syst = factor(milk_syst,
+                            levels = c("Salle de traite", "Robot", "Autre"))) %>%  
+ggplot(aes(y = estimate, x = milk_syst)) +
+  geom_point() +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high),
+                width = 0.2) +
+  facet_wrap(~ prod_syst) +
+  xlab("Système de traite") +
+  ylab("Probabilité de mort prédite par le modèle")
+```
+
+
+# Causes de réformes et de mortalité
+
+```{r distributions globales des causes de mortalité et de réforme}
+cws %>% 
+  select(death, cause) %>% 
+  filter(!is.na(cause), !is.na(death)) %>% 
+  group_by(death, cause) %>%
+  summarise(n = n()) %>% 
+  ungroup() %>% 
+  mutate(
+    Cause = fct_recode(cause,
+      "Locom." = "lame",
+      "Âge" = "age",
+      "Autre" = "other",
+      "M. métab." = "metab",
+      "Mam. clin." = "clin_mast",
+      "CCS" = "SCC",
+      "Repro." = "repro",
+      "Génét." ="genet",
+      "Prod. lait."= "milk"                 
+    ),
+    Mort = fct_recode(factor(death),
+                      "Réforme" = "0",
+                      "Mort" = "1"),
+  ) %>% 
+  ggplot(aes(fill = Cause, y = n, x = factor(Mort))) +
+  geom_col(position = "fill") +
+  scale_y_continuous(labels = scales::percent) +
+  xlab("") +
+  ylab("%")
+```
+
+```{r modèles causes de réformes par système}
+#| output: false
+## modèle réforme
+mdR1 <- multinom(cause ~ factor(prod_syst)*factor(milk_syst) , 
+               data = cws,
+               subset = death == 0)
+
+predR1 <- expand_grid(
+  prod_syst = c("conv", "pdo", "org"), 
+  milk_syst = c("parlour", "other", "AMS"))
+
+predR1 <- marginaleffects::predictions(
+                    model = mdR1, 
+                    newdata = predR1,
+                    type = "probs") %>% 
+  mutate(
+    Cause = fct_recode(group,
+      "Locom." = "lame",
+      "Âge" = "age",
+      "Autre" = "other",
+      "M. métab." = "metab",
+      "Mam. clin." = "clin_mast",
+      "CCS" = "SCC",
+      "Repro." = "repro",
+      "Génét." ="genet",
+      "Prod. lait."= "milk"),
+     milk_syst = fct_recode(milk_syst,
+          "Salle de traite" = "parlour", 
+          "Robot" = "AMS", 
+          "Autre" = "other"),
+    prod_syst = fct_recode(prod_syst,
+         "Conventionnel" = "conv",
+         "AB" = "org",
+         "AOP" = "pdo")
+    )
+
+## modèle mortalité
+mdM1 <- multinom(cause ~ factor(prod_syst)*factor(milk_syst) , 
+               data = cws,
+               subset = death == 1)
+
+predM1 <- expand_grid(
+  prod_syst = c("conv", "pdo", "org"), 
+  milk_syst = c("parlour", "other", "AMS"))
+
+predM1 <- marginaleffects::predictions(
+                    model = mdM1, 
+                    newdata = predM1,
+                    type = "probs") %>% 
+  mutate(
+    Cause = fct_recode(group,
+      "Locom." = "lame",
+      "Âge" = "age",
+      "Autre" = "other",
+      "M. métab." = "metab",
+      "Mam. clin." = "clin_mast",
+      "CCS" = "SCC",
+      "Repro." = "repro",
+      "Génét." ="genet",
+      "Prod. lait."= "milk"),
+     milk_syst = fct_recode(milk_syst,
+          "Salle de traite" = "parlour", 
+          "Robot" = "AMS", 
+          "Autre" = "other"),
+    prod_syst = fct_recode(prod_syst,
+         "Conventionnel" = "conv",
+         "AB" = "org",
+         "AOP" = "pdo")
+    )
+```
+
+
+## Motifs de réforme (1)
+
+```{r graphique des motifs de réforme par système selon le système}
+predR1 %>% 
+  mutate(milk_syst = factor(milk_syst,
+                            levels = c("Salle de traite", "Robot", "Autre")),
+         Cause = fct_reorder(Cause, -estimate)) %>%  
+ggplot(aes(y = estimate, x = Cause)) +
+  geom_point() +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high),
+                width = 0.2) +
+  facet_wrap(~ prod_syst + milk_syst) +
+  ylab("Probabilité du motif de réforme") +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    axis.title.x = element_blank()
+  )
+```
+
+## Motifs de réforme (2)
+
+```{r graphique des motifs de réforme par système selon le motif}
+predR1 %>% 
+  mutate(milk_syst = factor(milk_syst,
+                            levels = c("Salle de traite", "Robot", "Autre")),
+         Cause = fct_reorder(Cause, -estimate)) %>%  
+ggplot(aes(y = estimate, x = interaction(prod_syst, milk_syst))) +
+  geom_point() +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high),
+                width = 0.2) +
+  facet_wrap(~ Cause, scales = "free_y") +
+  ylab("Probabilité du motif de réforme") +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    axis.title.x = element_blank()
+  )
+```
+
+## Motifs de mort (1)
+
+
+```{r graphique des motifs de mort par système selon le système}
+predM1 %>% 
+  mutate(milk_syst = factor(milk_syst,
+                            levels = c("Salle de traite", "Robot", "Autre")),
+         Cause = fct_reorder(Cause, -estimate)) %>%  
+ggplot(aes(y = estimate, x = Cause)) +
+  geom_point() +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high),
+                width = 0.2) +
+  facet_wrap(~ prod_syst + milk_syst) +
+  ylab("Probabilité du motif de mort") +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    axis.title.x = element_blank()
+  )
+```
+
+
+## Motifs de mort (2)
+
+
+```{r graphique des motifs de mort par système selon le motif}
+predM1 %>% 
+  mutate(milk_syst = factor(milk_syst,
+                            levels = c("Salle de traite", "Robot", "Autre")),
+         Cause = fct_reorder(Cause, -estimate)) %>%  
+ggplot(aes(y = estimate, x = interaction(prod_syst, milk_syst))) +
+  geom_point() +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high),
+                width = 0.2) +
+  facet_wrap(~ Cause, scales = "free_y") +
+  ylab("Probabilité du motif de mort") +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    axis.title.x = element_blank()
+  )
+```
