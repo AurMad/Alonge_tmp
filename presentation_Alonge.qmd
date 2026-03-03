@@ -1,5 +1,6 @@
 ---
 title: "Fréquence et motifs de réforme dans 308 élevages laitiers français"
+subtitle: "Version de travail"
 format: 
   revealjs:
         theme: [simple, style.scss]
