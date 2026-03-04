@@ -78,7 +78,7 @@ frms %>%
   )
 ```
 
-## Types d'élevages
+## Types d'élevages (1)
 
 ```{r graphique des differents systemes de production et de traite}
 frms %>% 
@@ -97,6 +97,23 @@ frms %>%
   ) +
   ylab("Nombre d'élevages")
 ```
+
+
+## Types d'élevages (2)
+
+```{r graphique des differents systemes de production et de traite recatégorisés}
+frms %>% 
+  ggplot(aes(x = prod_mlk_syst)) +
+  geom_bar() +
+  scale_x_discrete(
+    name = "Système de production/traite",
+    labels = c("conv-parlour" = "Conv.- Sal. de traite", 
+               "conv-AMS" = "Conv.-Robot", 
+               "org" = "Bio",
+               "pdo" = "AOP")) +
+  ylab("Nombre d'élevages")
+```
+
 
 ## Fréquence des réformes : données
 
@@ -118,40 +135,33 @@ frms %>%
 
 ```{r modèle fréquence de réformes niveau élevage}
 #| output: false
-md3 <- multinom(y ~ factor(prod_syst)*factor(milk_syst), 
+md3 <- multinom(y ~ factor(prod_mlk_syst), 
                data = cull)
 
-pred3 <- expand_grid(
-  prod_syst = c("conv", "pdo", "org"), 
-  milk_syst = c("parlour", "other", "AMS"))
+pred3 <- tibble(
+  prod_mlk_syst = c("conv-parlour", "conv-AMS", "org", "pdo"))
 
 pred3 <- marginaleffects::predictions(
                     model = md3, 
                     newdata = pred3,
                     type = "probs") %>% 
   mutate(
-    prod_syst = fct_recode(prod_syst,
-                           "Conventionnel" = "conv",
-                           "AB" = "org",
-                           "AOP" = "pdo"),
-    milk_syst = fct_recode(milk_syst,
-                           "Salle de traite" = "parlour", 
-                           "Robot" = "AMS", 
-                           "Autre" = "other")
+    prod_mlk_syst = fct_recode(prod_mlk_syst,
+                           "Conv.- Sal. de traite" = "conv-parlour",
+                           "Conv.-Robot" = "conv-AMS", 
+                           "Bio" = "org",
+                           "AOP" = "pdo")
   )
 ```
 
 ```{r probabilités de non réforme predites par système}
 pred3 %>% 
   filter(group == 1) %>% 
-  mutate(milk_syst = factor(milk_syst,
-                            levels = c("Salle de traite", "Robot", "Autre"))) %>%  
-ggplot(aes(y = estimate, x = milk_syst)) +
+ggplot(aes(y = estimate, x = prod_mlk_syst)) +
   geom_point() +
   geom_errorbar(aes(ymin = conf.low, ymax = conf.high),
                 width = 0.2) +
-  facet_wrap(~ prod_syst) +
-  xlab("Système de traite") +
+  xlab("Système de production / traite") +
   ylab("Probabilité de ne pas être réformée prédite par la modèle")
 ```
 
@@ -162,14 +172,11 @@ ggplot(aes(y = estimate, x = milk_syst)) +
 ```{r probabilités de réforme predites par système}
 pred3 %>% 
   filter(group == 2) %>% 
-  mutate(milk_syst = factor(milk_syst,
-                            levels = c("Salle de traite", "Robot", "Autre"))) %>%  
-ggplot(aes(y = estimate, x = milk_syst)) +
+ggplot(aes(y = estimate, x = prod_mlk_syst)) +
   geom_point() +
   geom_errorbar(aes(ymin = conf.low, ymax = conf.high),
                 width = 0.2) +
-  facet_wrap(~ prod_syst) +
-  xlab("Système de traite") +
+  xlab("Système de production / traite") +
   ylab("Probabilité de réforme prédite par le le modèle")
 
 ```
@@ -180,14 +187,11 @@ ggplot(aes(y = estimate, x = milk_syst)) +
 ```{r probabilités de mort predites par système}
 pred3 %>% 
   filter(group == 3) %>% 
-  mutate(milk_syst = factor(milk_syst,
-                            levels = c("Salle de traite", "Robot", "Autre"))) %>%  
-ggplot(aes(y = estimate, x = milk_syst)) +
+ggplot(aes(y = estimate, x = prod_mlk_syst)) +
   geom_point() +
   geom_errorbar(aes(ymin = conf.low, ymax = conf.high),
                 width = 0.2) +
-  facet_wrap(~ prod_syst) +
-  xlab("Système de traite") +
+  xlab("Système de production / traite") +
   ylab("Probabilité de mort prédite par le modèle")
 ```
 
@@ -227,13 +231,12 @@ cws %>%
 ```{r modèles causes de réformes par système}
 #| output: false
 ## modèle réforme
-mdR1 <- multinom(cause ~ factor(prod_syst)*factor(milk_syst) , 
+mdR1 <- multinom(cause ~ factor(prod_mlk_syst), 
                data = cws,
                subset = death == 0)
 
-predR1 <- expand_grid(
-  prod_syst = c("conv", "pdo", "org"), 
-  milk_syst = c("parlour", "other", "AMS"))
+predR1 <- tibble(
+  prod_mlk_syst = c("conv-parlour", "conv-AMS", "org", "pdo"))
 
 predR1 <- marginaleffects::predictions(
                     model = mdR1, 
@@ -250,24 +253,20 @@ predR1 <- marginaleffects::predictions(
       "Repro." = "repro",
       "Génét." ="genet",
       "Prod. lait."= "milk"),
-     milk_syst = fct_recode(milk_syst,
-          "Salle de traite" = "parlour", 
-          "Robot" = "AMS", 
-          "Autre" = "other"),
-    prod_syst = fct_recode(prod_syst,
-         "Conventionnel" = "conv",
-         "AB" = "org",
-         "AOP" = "pdo")
+     prod_mlk_syst = fct_recode(prod_mlk_syst,
+                           "Conv.- Sal. de traite" = "conv-parlour",
+                           "Conv.-Robot" = "conv-AMS", 
+                           "Bio" = "org",
+                           "AOP" = "pdo")
     )
 
 ## modèle mortalité
-mdM1 <- multinom(cause ~ factor(prod_syst)*factor(milk_syst) , 
+mdM1 <- multinom(cause ~ factor(prod_mlk_syst), 
                data = cws,
                subset = death == 1)
 
-predM1 <- expand_grid(
-  prod_syst = c("conv", "pdo", "org"), 
-  milk_syst = c("parlour", "other", "AMS"))
+predM1 <- tibble(
+  prod_mlk_syst = c("conv-parlour", "conv-AMS", "org", "pdo"))
 
 predM1 <- marginaleffects::predictions(
                     model = mdM1, 
@@ -284,14 +283,11 @@ predM1 <- marginaleffects::predictions(
       "Repro." = "repro",
       "Génét." ="genet",
       "Prod. lait."= "milk"),
-     milk_syst = fct_recode(milk_syst,
-          "Salle de traite" = "parlour", 
-          "Robot" = "AMS", 
-          "Autre" = "other"),
-    prod_syst = fct_recode(prod_syst,
-         "Conventionnel" = "conv",
-         "AB" = "org",
-         "AOP" = "pdo")
+     prod_mlk_syst = fct_recode(prod_mlk_syst,
+                           "Conv.- Sal. de traite" = "conv-parlour",
+                           "Conv.-Robot" = "conv-AMS", 
+                           "Bio" = "org",
+                           "AOP" = "pdo")
     )
 ```
 
@@ -300,14 +296,12 @@ predM1 <- marginaleffects::predictions(
 
 ```{r graphique des motifs de réforme par système selon le système}
 predR1 %>% 
-  mutate(milk_syst = factor(milk_syst,
-                            levels = c("Salle de traite", "Robot", "Autre")),
-         Cause = fct_reorder(Cause, -estimate)) %>%  
+  mutate(Cause = fct_reorder(Cause, -estimate)) %>%  
 ggplot(aes(y = estimate, x = Cause)) +
   geom_point() +
   geom_errorbar(aes(ymin = conf.low, ymax = conf.high),
                 width = 0.2) +
-  facet_wrap(~ prod_syst + milk_syst) +
+  facet_wrap(~ prod_mlk_syst) +
   ylab("Probabilité du motif de réforme") +
   theme(
     axis.text.x = element_text(angle = 45, hjust = 1),
@@ -319,10 +313,8 @@ ggplot(aes(y = estimate, x = Cause)) +
 
 ```{r graphique des motifs de réforme par système selon le motif}
 predR1 %>% 
-  mutate(milk_syst = factor(milk_syst,
-                            levels = c("Salle de traite", "Robot", "Autre")),
-         Cause = fct_reorder(Cause, -estimate)) %>%  
-ggplot(aes(y = estimate, x = interaction(prod_syst, milk_syst))) +
+  mutate(Cause = fct_reorder(Cause, -estimate)) %>%  
+ggplot(aes(y = estimate, x = prod_mlk_syst)) +
   geom_point() +
   geom_errorbar(aes(ymin = conf.low, ymax = conf.high),
                 width = 0.2) +
@@ -339,14 +331,12 @@ ggplot(aes(y = estimate, x = interaction(prod_syst, milk_syst))) +
 
 ```{r graphique des motifs de mort par système selon le système}
 predM1 %>% 
-  mutate(milk_syst = factor(milk_syst,
-                            levels = c("Salle de traite", "Robot", "Autre")),
-         Cause = fct_reorder(Cause, -estimate)) %>%  
+  mutate(Cause = fct_reorder(Cause, -estimate)) %>%  
 ggplot(aes(y = estimate, x = Cause)) +
   geom_point() +
   geom_errorbar(aes(ymin = conf.low, ymax = conf.high),
                 width = 0.2) +
-  facet_wrap(~ prod_syst + milk_syst) +
+  facet_wrap(~ prod_mlk_syst) +
   ylab("Probabilité du motif de mort") +
   theme(
     axis.text.x = element_text(angle = 45, hjust = 1),
@@ -360,10 +350,8 @@ ggplot(aes(y = estimate, x = Cause)) +
 
 ```{r graphique des motifs de mort par système selon le motif}
 predM1 %>% 
-  mutate(milk_syst = factor(milk_syst,
-                            levels = c("Salle de traite", "Robot", "Autre")),
-         Cause = fct_reorder(Cause, -estimate)) %>%  
-ggplot(aes(y = estimate, x = interaction(prod_syst, milk_syst))) +
+  mutate(Cause = fct_reorder(Cause, -estimate)) %>%  
+ggplot(aes(y = estimate, x = prod_mlk_syst)) +
   geom_point() +
   geom_errorbar(aes(ymin = conf.low, ymax = conf.high),
                 width = 0.2) +
